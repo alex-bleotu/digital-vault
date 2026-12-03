@@ -29,7 +29,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 private const val TUN_ADDRESS = "10.111.222.1"
@@ -78,7 +77,7 @@ class VaultVpnService : VpnService() {
         isAdultFilterEnabled = initialConfig.isAdultFilterEnabled
         hasLoadedConfig = true
         serviceScope.launch {
-            DnsRepository(vaultDataStore).config.collectLatest { config ->
+            DnsRepository(vaultDataStore).config.collect { config ->
                 val configBlockedDomains = config.blockedDomains + config.limitBlockedDomains.keys
                 val hasFilterChanged = hasLoadedConfig && (
                     config.allowedDomains != allowedDomains ||
