@@ -78,6 +78,8 @@ private const val VPN_CONSENT_DIALOG_PACKAGE = "com.android.vpndialogs"
 private const val SELF_TRIGGERED_HOME_GUARD_MILLIS = 1_000L
 private const val SELF_TRIGGERED_HOME_BROADCAST_WINDOW_MILLIS = 5_000L
 private const val INSTAGRAM_SETTLE_GUARD_MILLIS = 350L
+private const val VPN_ACTIVATION_BACK_ATTEMPTS = 3
+private const val VPN_ACTIVATION_BACK_DELAY_MILLIS = 400L
 private const val FAST_TRIGGER_SETTLE_MILLIS = 400L
 private const val HOME_TAB_TAP_GUARD_MILLIS = 1_500L
 private const val HOME_FEED_RETURN_SETTLE_MILLIS = 1_500L
@@ -1345,7 +1347,7 @@ class VaultAccessibilityService : AccessibilityService() {
             }
             if (System.currentTimeMillis() < goHomeAfterVpnUntilMillis) {
                 goHomeAfterVpnUntilMillis = 0L
-                exitToHome()
+                leaveVaultAfterVpnActivation()
             }
 
             return
@@ -1383,7 +1385,7 @@ class VaultAccessibilityService : AccessibilityService() {
         vpnDownSinceMillis = 0L
         if (VpnService.prepare(this) == null) {
             VaultVpnService.restart(this)
-            exitToHome()
+            overlayController?.hide()
 
             return
         }
@@ -1441,6 +1443,18 @@ class VaultAccessibilityService : AccessibilityService() {
                 performGlobalAction(GLOBAL_ACTION_HOME)
             },
         )
+    private fun leaveVaultAfterVpnActivation() {
+        serviceScope.launch {
+            repeat(VPN_ACTIVATION_BACK_ATTEMPTS) {
+                if (rootInActiveWindow?.packageName?.toString() != packageName) {
+                    return@launch
+                }
+                performGlobalAction(GLOBAL_ACTION_BACK)
+                delay(VPN_ACTIVATION_BACK_DELAY_MILLIS)
+            }
+        }
+    }
+
     }
 
     private fun dismissForBreak(targetPackage: String) {
