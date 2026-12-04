@@ -1397,6 +1397,18 @@ class VaultAccessibilityService : AccessibilityService() {
         runCatching { startActivity(intent) }
     }
 
+    private fun leaveVaultAfterVpnActivation() {
+        serviceScope.launch {
+            repeat(VPN_ACTIVATION_BACK_ATTEMPTS) {
+                if (rootInActiveWindow?.packageName?.toString() != packageName) {
+                    return@launch
+                }
+                performGlobalAction(GLOBAL_ACTION_BACK)
+                delay(VPN_ACTIVATION_BACK_DELAY_MILLIS)
+            }
+        }
+    }
+
     private fun exitToHome() {
         selfTriggeredHomeAtMillis = System.currentTimeMillis()
         activeBlockedPackage = null
@@ -1443,18 +1455,6 @@ class VaultAccessibilityService : AccessibilityService() {
                 performGlobalAction(GLOBAL_ACTION_HOME)
             },
         )
-    private fun leaveVaultAfterVpnActivation() {
-        serviceScope.launch {
-            repeat(VPN_ACTIVATION_BACK_ATTEMPTS) {
-                if (rootInActiveWindow?.packageName?.toString() != packageName) {
-                    return@launch
-                }
-                performGlobalAction(GLOBAL_ACTION_BACK)
-                delay(VPN_ACTIVATION_BACK_DELAY_MILLIS)
-            }
-        }
-    }
-
     }
 
     private fun dismissForBreak(targetPackage: String) {
